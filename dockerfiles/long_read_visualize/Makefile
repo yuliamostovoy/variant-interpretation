@@ -1,4 +1,4 @@
-VERSION = 0.3
+VERSION = 0.4
 #TAG1 = quay.io/ymostovoy/lr-visualize:$(VERSION)
 #TAG2 = quay.io/ymostovoy/lr-visualize:test
 
