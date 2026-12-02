@@ -377,8 +377,10 @@ with open(bamfiscript,'w') as h:
                     g.write('snapshot '+fam_id+'_'+ID+'.png\n' )
                 else:
                     # split view: one snapshot per breakpoint window; the variant track marks
-                    # each junction at its feature edge
-                    g.write('goto '+Chr+":"+str(Start-buff)+'-'+str(Start+buff)+'\n')
+                    # each junction at its feature edge. Clamp to 1 like the other views: a
+                    # breakpoint within `buff` of the chromosome start (e.g. a CNV called from
+                    # pos 0) would otherwise send IGV a negative coordinate.
+                    g.write('goto '+Chr+":"+str(max(1, Start-buff))+'-'+str(Start+buff)+'\n')
                     if not long_read:
                         g.write('viewaspairs\n')
                     g.write('collapse\n')
@@ -386,7 +388,7 @@ with open(bamfiscript,'w') as h:
                         g.write(read_display + ' ' + _bam + ' Alignments\n')
                     g.write('snapshotDirectory '+outdir+'\n')
                     g.write('snapshot '+fam_id+'_'+ID+'.left.png\n' )
-                    g.write('goto '+Chr+":"+str(End-buff)+'-'+str(End+buff)+'\n')
+                    g.write('goto '+Chr+":"+str(max(1, End-buff))+'-'+str(End+buff)+'\n')
                     if not long_read:
                         g.write('viewaspairs\n')
                     g.write('collapse\n')
