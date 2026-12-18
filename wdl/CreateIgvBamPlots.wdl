@@ -100,8 +100,12 @@ workflow IGV_all_samples {
                     igv_soft_clip = igv_soft_clip,
                     igv_ins_window = igv_ins_window,
                     igv_max_window = igv_max_window,
-                    bams_localize = generate_per_family_sample_bam_bai.per_family_bams_files,
-                    bais_localize = generate_per_family_sample_bam_bai.per_family_bais_files,
+                    # BAM/BAI paths pass between tasks as Strings and become File inputs
+                    # only here (String -> File coercion at the call), so they are localized
+                    # straight from their original location. See the note in
+                    # generate_per_family_sample_bam_bai for why they are not File outputs.
+                    bams_localize = generate_per_family_sample_bam_bai.per_family_bams_strings,
+                    bais_localize = generate_per_family_sample_bam_bai.per_family_bais_strings,
                     sample_bam_bai = generate_per_family_sample_bam_bai.subset_sample_bam_bai,
                     buffer = buffer,
                     igv_genome = igv_genome,
@@ -232,10 +236,12 @@ task generate_per_family_sample_bam_bai{
         cut -f3 subset_sample_bam_bai.txt > bam.txt
         >>>
 
+    # BAM/BAI paths are returned as Strings only, never as File outputs. A File output
+    # whose value is an input BAM path is "passed through" on a normal run, but on a
+    # call-cache hit Cromwell copies every File output into this call's cacheCopy/ dir,
+    # i.e. a full copy of every input BAM/BAI into the execution bucket, per family, per run.
     output{
         Array[String] per_family_samples = read_lines("samples.txt")
-        Array[File] per_family_bams_files = read_lines("bam.txt")
-        Array[File] per_family_bais_files = read_lines("bai.txt")
         Array[String] per_family_bams_strings = read_lines("bam.txt")
         Array[String] per_family_bais_strings = read_lines("bai.txt")
         File subset_sample_bam_bai = "subset_sample_bam_bai.txt"
@@ -287,10 +293,10 @@ task update_sample_bam_bai{
         cut -f4 changed_sample_bam_bai.txt > bam.txt
         >>>
 
+    # Strings only, as in generate_per_family_sample_bam_bai: no File outputs that name BAMs.
+    # (Columns 4/5 are role-prefixed names built by renameCrams.py, not real objects.)
     output{
         Array[String] per_family_samples = read_lines("samples.txt")
-        Array[File] per_family_bams_files = read_lines("bam.txt")
-        Array[File] per_family_bais_files = read_lines("bai.txt")
         Array[String] per_family_bams_strings = read_lines("bam.txt")
         Array[String] per_family_bais_strings = read_lines("bai.txt")
         File changed_sample_bam_bai = "changed_sample_bam_bai.txt"
